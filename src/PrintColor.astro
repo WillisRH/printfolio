@@ -1,0 +1,29 @@
+---
+import Icon from './Icon.astro';
+const controls = [
+  ['brightness', 'Brightness', 50], ['contrast', 'Contrast', 50], ['saturation', 'Saturation', 100],
+  ['red', 'Red', 30], ['green', 'Green', 30], ['blue', 'Blue', 30]
+];
+---
+<details id="grading">
+  <summary>
+    <Icon name="filters" size={17} /> Print color
+    <span id="grade-status">Neutral</span>
+    <Icon name="down" size={16} />
+  </summary>
+  <p>All images on <strong id="grade-paper">HVS (plain)</strong> in this workspace. Adjust after a test print.</p>
+  {controls.map(([key,label,max]) => (
+    <>
+      {key === 'red' && <h3>Color balance</h3>}
+      <div class="grade-row">
+        <label for={'grade-'+key}>{label}</label>
+        <input type="range" data-grade={key} id={'grade-'+key} min={-Number(max)} max={max} step="1" value="0" />
+        <output id={'value-'+key} for={'grade-'+key}>0%</output>
+      </div>
+    </>
+  ))}
+  <div class="grade-actions">
+    <button type="button" class="quiet" id="test-guide" aria-haspopup="dialog" aria-controls="guide-dialog">Test print guide</button>
+    <button type="button" class="quiet" id="reset-grade" disabled><Icon name="reset" size={14}/>Reset color</button>
+  </div>
+</details>

@@ -1,0 +1,46 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog id="clip-dialog" aria-labelledby="clip-title">
+  <div class="panel-heading">
+    <h2 id="clip-title">Create flipbook</h2>
+    <button class="icon-btn" id="close-clip" aria-label="Close video editor"><Icon name="close" size={20} /></button>
+  </div>
+  <input type="file" id="clip-picker" accept="video/mp4,.mp4" hidden />
+  <div class="clip-source">
+    <strong id="source-name"></strong>
+    <span id="source-duration"></span>
+    <button class="quiet" id="change-clip">Change MP4</button>
+  </div>
+  <div class="monitor">
+    <video id="clip" playsinline controls muted preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback" aria-label="Source video"></video>
+    <div id="clip-progress" hidden>
+      <span id="progress-label">Reading video…</span>
+      <progress id="progress" aria-labelledby="progress-label"></progress>
+    </div>
+  </div>
+  <div id="clip-fields" hidden>
+    <div id="trim-track" aria-hidden="true"><i></i></div>
+    <div class="clip-times">
+      {['Start','End'].map(label =>
+        <div>
+          <label for={'clip-' + label.toLowerCase()}>{label} <span>(seconds)</span></label>
+          <input id={'clip-' + label.toLowerCase()} type="number" step="any" inputmode="decimal" min="0" required />
+          <button class="quiet" id={'set-' + label.toLowerCase()} aria-label={'Set ' + label.toLowerCase() + ' to playhead'}>Use playhead</button>
+        </div>
+      )}
+    </div>
+    <div class="frame-choice">
+      <label for="frame-count">Frames <span>(2–120)</span></label>
+      <input type="range" id="frame-slider" min="2" max="120" value="24" aria-label="Number of frames" />
+      <input type="number" id="frame-count" min="2" max="120" required value="24" inputmode="numeric" />
+    </div>
+    <p id="clip-summary" aria-live="polite"></p>
+    <p id="replace-hint" hidden>Creating frames replaces the current flipbook. Your photo sheets stay separate.</p>
+  </div>
+  <p id="clip-error" role="alert" hidden></p>
+  <div class="confirm-actions">
+    <button class="quiet" id="cancel-clip">Cancel</button>
+    <button class="primary" id="extract" disabled>Create frames</button>
+  </div>
+</dialog>

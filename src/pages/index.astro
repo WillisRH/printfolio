@@ -1,0 +1,327 @@
+---
+import Icon from '../Icon.astro';
+import ClipDialog from '../ClipDialog.astro';
+import FilterDialog from '../FilterDialog.astro';
+import PrintColor from '../PrintColor.astro';
+import '../styles.css';
+import '../flipbook.css';
+import '../photos.css';
+import '../color.css';
+
+const papers = [
+  ['A4', 210, 297], ['Letter', 215.9, 279.4], ['Legal', 215.9, 355.6],
+  ['A3', 297, 420], ['A5', 148, 210], ['4 × 6 in', 101.6, 152.4], ['5 × 7 in', 127, 177.8],
+];
+const photoLayouts = [[1,1], [1,2], [2,2], [2,3], [3,3], [3,4]];
+const bookExtras = [[1,3], [2,4], [2,5], [3,5], [4,4], [3,6], [4,5], [4,6]];
+const layouts = [...photoLayouts, ...bookExtras].sort(([a,b],[c,d]) => a*b - c*d);
+const measures = [['margin', 'Margins', 10, 30], ['gap', 'Spacing', 5, 20]];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Arrange your photos on printable sheets. Preview and print in your browser, with all images kept on your device." />
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'" />}
+    <title>Printfolio — Photo print layout</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <style is:inline id="page-rule">@page { size: 210mm 297mm; margin: 0; }</style>
+    <script is:inline src="./print-color.js" defer></script>
+    <script is:inline src="./editor.js" defer></script>
+    <script is:inline src="./filters.js" defer></script>
+    <script is:inline src="./flipbook.js" defer></script>
+  </head>
+  <body data-tab="preview" data-mode="photos">
+    <svg class="color-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="print-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+          <feColorMatrix id="grade-matrix" type="matrix" />
+        </filter>
+      </defs>
+    </svg>
+    <header class="app-bar">
+      <h1><img src="./mark.svg" alt="" width="37" height="37" />Printfolio</h1>
+      <div class="modes" role="group" aria-label="Workspace type">
+        <button id="photo-mode" aria-pressed="true"><Icon name="photo" size={16}/>Photos</button>
+        <button id="book-mode" aria-pressed="false"><Icon name="film" size={16}/>Flipbook</button>
+      </div>
+      <div class="actions">
+        <span class="privacy"><Icon name="shield" size={17} />Photos stay on your device</span>
+        <button class="help" id="help" aria-label="Help" title="Help and printing tips"><Icon name="help" size={19} /><span>Help</span></button>
+        <button class="primary" id="print" aria-describedby="media-note"><Icon name="printer" size={19} /><span>Print</span></button>
+      </div>
+    </header>
+    <noscript>Enable JavaScript to arrange and print your photos.</noscript>
+    <main>
+      <section class="photos panel" aria-labelledby="photos-title">
+        <div class="panel-heading">
+          <h2 id="photos-title"><span id="library-title">Photos</span> <span class="count" id="count">8</span></h2>
+          <button id="clear" class="quiet"><Icon name="trash" size={15} />Clear all</button>
+        </div>
+        <input id="picker" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,image/gif" multiple hidden />
+        <button class="upload" data-add>
+          <span><Icon name="plus" size={20} />Add photos</span>
+          <small id="add-hint">or drag and drop here</small>
+        </button>
+        <button id="edit-filters" data-photos aria-haspopup="dialog" aria-controls="filter-dialog">
+          <Icon name="filters" size={17} />Photo filters &amp; frame
+          <span id="active-filter"></span>
+          <Icon name="next" size={14} />
+        </button>
+        <button class="upload" id="edit-clip" data-book data-clip>
+          <span><Icon name="film" size={19} /><span id="clip-action">Choose MP4</span></span>
+          <small id="clip-name">or drop a video here</small>
+        </button>
+        <div class="library">
+          <ol id="gallery" aria-label="Photo order"></ol>
+          <p class="drag-note" id="drag-note"><Icon name="grip" size={16} />Drag to reorder</p>
+          <p id="gallery-empty" data-photos hidden>Choose JPEG, PNG, WebP, AVIF, GIF or BMP files from your device.</p>
+          <p id="book-hint" data-book>Frames appear here in playback order. Your photo sheets stay separate.</p>
+        </div>
+        <div class="selection" id="selection" hidden>
+          <div><strong id="filename"></strong><button class="icon-btn" id="deselect" aria-label="Close photo controls"><Icon name="close" /></button></div>
+          <div>
+            <label for="position">Position</label>
+            <input type="number" id="position" min="1" inputmode="numeric" />
+            <button class="icon-btn" id="earlier" aria-label="Move earlier" title="Move earlier"><Icon name="prev" /></button>
+            <button class="icon-btn" id="later" aria-label="Move later" title="Move later"><Icon name="next" /></button>
+            <button class="icon-btn" id="remove" aria-label="Remove selected photo" title="Remove photo"><Icon name="trash" size={17} /></button>
+          </div>
+        </div>
+        <p id="instructions" class="sr-only">Press Enter to edit the position. Use Alt with the arrow keys to reorder. Delete removes the photo. <span data-photos>Press F to edit this photo’s filters.</span></p>
+      </section>
+
+      <section id="preview" aria-label="Print preview">
+        <div class="toolbar">
+          <h2 data-photos>Preview <span class="sample-label" title="Adding your own photos replaces these samples">Sample photos</span></h2>
+          <div class="modes book-views" role="group" aria-label="Flipbook view" data-book>
+            <button id="layout-view" aria-pressed="true">Print layout</button>
+            <button id="flip-view" aria-pressed="false" disabled><Icon name="book" size={16} />Flip preview</button>
+          </div>
+          <button class="mobile-add" data-add><Icon name="plus" />Add photos</button>
+          <div class="view-tools">
+            <div class="zoomer">
+              <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><Icon name="minus" size={16} /></button>
+              <button id="zoom-value" aria-label="Fit page to preview" title="Fit page to preview">100%</button>
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><Icon name="plus" size={16} /></button>
+            </div>
+            <button id="expand" class="icon-btn" aria-label="Expand preview" title="Expand preview" aria-pressed="false"><Icon name="expand" /><Icon name="shrink" /></button>
+          </div>
+        </div>
+        <p id="paper-caption" hidden><Icon name="eye" size={15} /><span id="preview-medium"></span></p>
+        <div id="viewport" tabindex="0" role="region" aria-describedby="paper-caption" aria-label="Page preview. Use left and right arrows to change page.">
+          <div id="sheets"></div>
+          <div id="flip-stage" hidden>
+            <div id="stack" role="img" aria-label="Flipbook page"></div>
+          </div>
+          <div id="book-empty" data-book>
+            <div class="film-art" aria-hidden="true">
+              <img src="./samples/shore.jpg" alt="" />
+              <img src="./samples/arch.jpg" alt="" />
+              <img src="./samples/riviera.jpg" alt="" />
+              <span><Icon name="play" size={21} /></span>
+            </div>
+            <h2>Make a flipbook</h2>
+            <p>Pick a scene from an MP4, preview the page turns, then print and bind your frames.</p>
+            <button class="primary" data-clip><Icon name="film" />Choose MP4</button>
+            <small>Processed on this device</small>
+          </div>
+          <div id="empty" data-photos hidden>
+            <div class="empty-card">
+              <span class="empty-icon"><Icon name="photo" size={36} /></span>
+              <h2>Your sheet is empty</h2>
+              <p>Add photos to start a print layout.</p>
+              <button class="primary" data-add><Icon name="plus" />Add photos</button>
+              <button id="samples" class="quiet">Load sample photos</button>
+            </div>
+          </div>
+        </div>
+        <div class="pager">
+          <button class="icon-btn" id="previous" aria-label="Previous page"><Icon name="prev" size={16} /></button>
+          <label><span id="page-label">Page</span> <input id="page-number" type="number" inputmode="numeric" min="1" value="1" aria-label="Current page" /> of <span id="total">2</span></label>
+          <button class="icon-btn" id="next" aria-label="Next page"><Icon name="next" size={16} /></button>
+        </div>
+        <div id="player" hidden>
+          <input id="scrub" type="range" min="1" value="1" aria-label="Preview frame" />
+          <div class="player-row">
+            <span id="frame-counter"></span>
+            <div class="transport">
+              <button class="icon-btn" id="frame-prev" aria-label="Previous frame"><Icon name="prev" /></button>
+              <button class="primary" id="play-book" aria-label="Play flipbook"><Icon name="play" /><Icon name="pause" /></button>
+              <button class="icon-btn" id="frame-next" aria-label="Next frame"><Icon name="next" /></button>
+            </div>
+            <select id="speed" aria-label="Playback speed">
+              {[2,4,6,8,12].map(fps => <option value={fps} selected={fps === 6}>{fps} fps</option>)}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings panel" aria-labelledby="settings-title">
+        <div class="panel-heading">
+          <h2 id="settings-title">Print settings</h2>
+          <button id="reset" class="quiet"><Icon name="reset" size={15} />Reset</button>
+        </div>
+        <form id="settings">
+          <div class="setting">
+            <label for="paper">Paper size</label>
+            <div class="paper-picker">
+              <span aria-hidden="true" id="paper-label">A4</span>
+              <span aria-hidden="true" id="dimensions">210 × 297 mm</span>
+              <Icon name="down" size={16} />
+              <select id="paper" name="paper">
+                {papers.map(([name, width, height]) => (
+                  <option value={name} data-width={width} data-height={height}>{name} ({width} × {height} mm)</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <fieldset aria-describedby="media-note">
+            <legend>Paper type</legend>
+            <div class="choices media-options">
+              <label>
+                <input type="radio" name="paperType" value="hvs" checked />
+                <span><i class="paper-swatch plain" aria-hidden="true"></i>HVS (plain)</span>
+              </label>
+              <label>
+                <input type="radio" name="paperType" value="photo" />
+                <span><i class="paper-swatch photo-print" aria-hidden="true"></i>Photo paper</span>
+              </label>
+            </div>
+            <p id="media-note" aria-live="polite" aria-atomic="true">Select <strong id="media-name">Plain Paper</strong> manually in the print dialog or printer driver.</p>
+            <div class="cut-row paper-simulation">
+              <label>
+                <Icon name="eye" size={17} />Simulate paper
+                <input type="checkbox" id="simulate-paper" role="switch" aria-describedby="simulation-note" checked />
+                <i></i>
+              </label>
+              <p id="simulation-note">Approximate screen preview only. The simulation stays out of prints and PDFs.</p>
+            </div>
+          </fieldset>
+          <PrintColor />
+          <fieldset>
+            <legend>Orientation</legend>
+            <div class="choices">
+              {['Portrait','Landscape'].map((name, i) => (
+                <label>
+                  <input type="radio" name="orientation" value={name.toLowerCase()} checked={!i} />
+                  <span><Icon name={name.toLowerCase()} size={17} />{name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <hr />
+          <fieldset>
+            <legend id="grid-label">Photos per page</legend>
+            <div class="choices layouts">
+              {layouts.map(layout => {
+                const [cols, rows] = layout;
+                return <label data-book={bookExtras.includes(layout) ? '' : undefined}>
+                  <input type="radio" name="slots" value={cols*rows} data-cols={cols} data-rows={rows} checked={cols*rows === 6} />
+                  <span>
+                    <i class="grid-icon" aria-hidden="true" style={`--c:${cols};--r:${rows}`}>
+                      {Array.from({length:cols*rows}, () => <b></b>)}
+                    </i>
+                    {cols*rows}
+                  </span>
+                </label>
+              })}
+            </div>
+          </fieldset>
+          {measures.map(([id, label, value, max]) => (
+            <div class="measure">
+              <div>
+                <label for={id}>{label}</label>
+                <div class="measure-number">
+                  <input type="number" min="0" max={max} step="1" inputmode="numeric" id={id+'-number'} value={value} aria-label={label+' in millimeters'} />mm
+                </div>
+              </div>
+              <input type="range" min="0" max={max} value={value} id={id} />
+            </div>
+          ))}
+          <hr />
+          <fieldset>
+            <legend>Image fit</legend>
+            <div class="choices">
+              <label><input type="radio" name="fit" value="contain" checked /><span><Icon name="fit" size={18} />Fit</span></label>
+              <label><input type="radio" name="fit" value="cover" /><span><Icon name="crop" size={18} />Crop</span></label>
+            </div>
+            <p id="fit-note">Show the entire photo without cropping.</p>
+          </fieldset>
+          <div class="cut-row">
+            <label><Icon name="scissors" size={17} />Cut guides<input type="checkbox" id="guides" role="switch" /><i></i></label>
+            <div data-book class="binding-setting">
+              <label><Icon name="book" size={17} />Numbered binding strip<input type="checkbox" id="binding" role="switch" checked /><i></i></label>
+              <p>Cut along the guides, stack in order and bind the left edge.</p>
+            </div>
+          </div>
+        </form>
+      </section>
+    </main>
+    <nav aria-label="Workspace">
+      <button data-tab="photos"><Icon name="photo" /><span id="tab-title">Photos</span> <span id="mobile-count">8</span></button>
+      <button data-tab="preview" aria-current="page"><Icon name="eye" />Preview</button>
+      <button data-tab="settings"><Icon name="settings" />Settings</button>
+    </nav>
+    <div id="drop-curtain" hidden><Icon name="photo" size={40} /><strong>Drop photos to add them</strong></div>
+    <div role="status" class="sr-only" id="status"></div>
+    <div id="toast" role="alert" hidden><span></span><button class="icon-btn" aria-label="Dismiss message"><Icon name="close" /></button></div>
+    <template id="thumbnail">
+      <li>
+        <button class="thumb" aria-describedby="instructions" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Delete" draggable="true">
+          <img alt="" draggable="false" loading="lazy" />
+          <span></span>
+        </button>
+        <button class="quick-remove" tabindex="-1"><Icon name="close" size={15} /></button>
+      </li>
+    </template>
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <div class="panel-heading">
+        <h2 id="help-title">Using Printfolio</h2>
+        <button class="icon-btn" data-close aria-label="Close help"><Icon name="close" size={20} /></button>
+      </div>
+      <h3>Start with your photos</h3>
+      <p>Choose multiple files or drop them onto the workspace. The first successful import replaces the sample photos. Your images stay in this tab until you remove them, reload or close it.</p>
+      <h3>Instant prints and filters</h3>
+      <p>Select a picture and open Photo filters &amp; frame, or press F on its thumbnail. Use the arrows to edit other pictures. Changes apply immediately. Reset color leaves the frame as it is.</p>
+      <p>Turn on Polaroid frame for any picture to give it a square window and a wider white border below. Cards are centered in their own slots. Fit keeps the entire image visible. Crop fills the windows on the sheet. Turn on Cut guides to mark the edges for trimming.</p>
+      <h3>Print a flipbook</h3>
+      <p>Switch to Flipbook and choose an MP4. Set the start, end and frame count, then create the frames. In Flip preview, use the arrow keys, scrubber or Play. Print always uses the sheet layout. Print single-sided, cut the cards, stack them from first to last and clamp the left edge.</p>
+      <h3>Arrange the sheets</h3>
+      <p>Drag photos, or select one to change its position. On a thumbnail, use Alt + arrow keys to move it, Alt + Home or End to move it to either end, and Delete to remove it. Type a page number to jump to it. Click the zoom percentage to fit the whole sheet.</p>
+      <h3>Check your print dialog</h3>
+      <p id="paper-tip"></p>
+      <p>Printfolio can’t set your printer’s media type. Look for <strong>Media Type</strong> or <strong>Paper Type</strong> in the print dialog or your printer driver’s preferences. <span id="media-tip"></span></p>
+      <p><strong>Simulate paper</strong> shows softer colors for HVS and richer colors for photo paper in the sheet and flip previews. These generic examples cannot predict your printer, ink or paper. Turn it off to see your color edits alone. The simulation never prints.</p>
+      <p>Open Print color to fine-tune all images after their individual filters. Each paper starts neutral. Use the Test print guide to check colors with your ink and printer.</p>
+      <p>Print at 100% or actual size, with one page per sheet, no extra margins, and headers and footers off. Browser and printer settings can override page size or clip edges. Allow space for your printer’s non-printable area.</p>
+      <button class="primary" data-close>Got it</button>
+    </dialog>
+    <dialog id="guide-dialog" aria-labelledby="guide-title">
+      <div class="panel-heading">
+        <h2 id="guide-title">Test print guide</h2>
+        <button class="icon-btn" data-close aria-label="Close test print guide"><Icon name="close" size={20}/></button>
+      </div>
+      <h3>1. Match the paper</h3>
+      <p>Load the intended paper. In the print dialog or driver, choose Plain Paper for HVS or the matching photo finish, such as glossy or matte. Set the paper size, quality and ink options you plan to use.</p>
+      <h3>2. Use one color manager</h3>
+      <p>Follow the manufacturer’s instructions for your printer, ink and paper. If supported, choose the matching manufacturer ICC profile in your OS or driver. When the driver manages color, leave that conversion to it. If a separate color-managed workflow applies the printer profile, turn off the driver’s additional color correction to avoid applying it twice.</p>
+      <h3>3. Compare a test sheet</h3>
+      <p>Turn off Simulate paper to see just the edits that go to print. Start at Neutral. Print one page with familiar colors, neutral grays, shadows and highlights. Let it dry, then compare in consistent light. Change one slider a little, record its value and reprint with the same settings.</p>
+      <p>Printfolio adjusts image colors only. It cannot select media or ICC profiles, soft-proof a printer or calibrate the hardware. Screen and paper colors can differ.</p>
+      <button class="primary" data-close>Got it</button>
+    </dialog>
+    <dialog id="clear-dialog" aria-labelledby="clear-title">
+      <h2 id="clear-title">Clear all photos?</h2>
+      <p data-photos>This removes all photos and their edits. Your flipbook and original files will stay intact.</p>
+      <p data-book>This removes the flipbook and its frames. Your photos and original video will stay intact.</p>
+      <div class="confirm-actions">
+        <button class="quiet" data-close>Cancel</button>
+        <button class="primary" id="confirm-clear">Clear all</button>
+      </div>
+    </dialog>
+    <ClipDialog />
+    <FilterDialog />
+  </body>
+</html>

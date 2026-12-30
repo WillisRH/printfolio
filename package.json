@@ -1,0 +1,20 @@
+{
+  "name": "printfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/astro.mjs dev",
+    "build": "node scripts/astro.mjs build",
+    "test": "node --test tests/offline.test.mjs",
+    "test:browser": "node --test tests/browser.mjs",
+    "benchmark": "node tests/performance.mjs"
+  },
+  "devDependencies": {
+    "astro": "7.5.3",
+    "axe-core": "4.11.1",
+    "pdf-lib": "1.17.1",
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6"
+  }
+}

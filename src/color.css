@@ -1,0 +1,60 @@
+/* Individual looks run before the shared print adjustment on the image only. */
+.color-defs { position: absolute; pointer-events: none; }
+:is(.cell, .thumb, .look-grid, #filter-card) img { filter: var(--look, none); }
+.graded { --print-adjustment: url(#print-grade); }
+.graded :is(.cell, .thumb, .look-grid, #filter-card) img {
+  filter: var(--look, ) var(--print-adjustment);
+}
+/* Illustrative screen effects only. Apply last, to artwork in the sheet
+   and flip previews. Print media always uses the unmodified chain above. */
+@media screen {
+  #viewport[data-simulation="hvs"] { --paper-effect: contrast(.84) saturate(.78) brightness(1.035); }
+  #viewport[data-simulation="photo"] { --paper-effect: contrast(1.06) saturate(1.09); }
+  #viewport[data-simulation] .cell img {
+    filter: var(--look, ) var(--print-adjustment, ) var(--paper-effect);
+  }
+  #paper-caption {
+    display: flex; align-self: center; align-items: center; gap: 6px; flex: none;
+    font-size: 12px; font-weight: 500; color: #4b5a72; line-height: 20px;
+    background: #f2f4f8; padding-inline: 6px; margin-top: -6px;
+  }
+  #paper-caption .icon, .paper-simulation .icon { color: var(--blue-ink); }
+  @media (max-width: 700px) {
+    body[data-tab=settings]:not(.expanded) #paper-caption { margin-top: 6px; }
+  }
+  @media (max-height: 520px) {
+    #paper-caption { margin-top: 0; }
+  }
+}
+.cut-row.paper-simulation { border: 0; padding-top: 9px; }
+.paper-simulation label { font-size: 13px; min-height: 28px; gap: 7px; }
+#simulation-note { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
+#grading {
+  border: 1px solid var(--edge); border-radius: 10px; padding: 0 12px;
+  font-size: 13px; margin-top: -5px;
+}
+#grading summary {
+  min-height: 40px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-weight: 600; list-style: none;
+}
+#grading summary::-webkit-details-marker { display: none; }
+#grading summary .icon-filters { color: var(--blue); }
+#grading[open] .icon-down { transform: rotate(180deg); }
+#grade-status {
+  margin-left: auto; color: #586478; font-size: 12px;
+  font-weight: 500; border-radius: 5px; padding: 2px 6px; background: #f0f3f8;
+}
+.graded #grade-status { color: var(--blue-ink); background: var(--wash); }
+#grading p { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+#grading h3 { font-size: 13px; margin: 6px 0 2px; }
+.grade-row {
+  display: grid; grid-template-columns: 72px minmax(0,1fr) 40px; gap: 6px;
+  align-items: center; min-height: 32px; font-size: 12.5px;
+}
+.grade-row input[type=range] { margin: 0; height: 28px; }
+.grade-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--blue-ink); }
+.grade-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 6px 0; }
+.grade-actions .quiet { min-height: 32px; font-size: 12px; gap: 4px; }
+#test-guide { color: var(--blue-ink); }
+#guide-dialog { width: min(490px,94vw); }
+

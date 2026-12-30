@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+const looks = [
+  ['original','Original'], ['warm','Warm'], ['cool','Cool'], ['vivid','Vivid'],
+  ['mono','Mono'], ['sepia','Sepia'], ['fade','Fade'], ['rose','Rose'],
+];
+---
+<dialog id="filter-dialog" aria-labelledby="filter-title">
+  <div class="panel-heading">
+    <h2 id="filter-title">Photo filters &amp; frame</h2>
+    <button class="icon-btn" data-close aria-label="Close photo filters"><Icon name="close" size={20} /></button>
+  </div>
+  <div class="filter-body">
+    <div class="color-proof">
+      <div id="filter-stage">
+        <div id="filter-card"><img id="filter-preview" alt="" /></div>
+      </div>
+      <div class="proof-nav">
+        <button id="filter-prev" class="icon-btn" aria-label="Previous photo"><Icon name="prev" size={17} /></button>
+        <span id="filter-counter" aria-live="polite"></span>
+        <button id="filter-next" class="icon-btn" aria-label="Next photo"><Icon name="next" size={17} /></button>
+      </div>
+    </div>
+    <div class="color-controls">
+      <fieldset>
+        <legend>Color filter</legend>
+        <div class="look-grid">
+          {looks.map(([key, label]) => (
+            <label>
+              <input type="radio" name="look" value={key} checked={key === 'original'} />
+              <span><img alt="" />{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div class="strength-row">
+        <label for="strength">Strength</label>
+        <output id="strength-value" for="strength">0%</output>
+      </div>
+      <input id="strength" type="range" min="0" max="100" value="0" disabled />
+      <div class="cut-row frame-option">
+        <label>
+          <Icon name="instant" size={20} />
+          Polaroid frame
+          <input type="checkbox" id="polaroid" role="switch" aria-describedby="card-size" />
+          <i></i>
+        </label>
+        <p id="card-size"></p>
+      </div>
+    </div>
+  </div>
+  <div class="filter-footer">
+    <button id="reset-filter" class="quiet"><Icon name="reset" size={16} />Reset color</button>
+    <button class="primary" data-close>Done</button>
+  </div>
+</dialog>
